@@ -10,6 +10,7 @@ Terraform configuration for the Opus Populi edge infrastructure. Cloudflare hand
 | **DNS** | CNAME records for `api.*` (tunnel) and `app.*` (Workers frontend) | uat, prod |
 | **R2 Buckets** | S3-compatible object storage (documents, transcripts, scraped data) | prod |
 | **Workers/Pages** | DNS routing for the Next.js frontend deployed via `@opennextjs/cloudflare` | prod |
+| **Shapes assets** | `assets.*` on the same tunnel, serving only the public `shapes` bucket from the node's Supabase Storage, edge-cached and read-only (opuspopuli#1498) | prod (opt-in) |
 
 The dev environment creates no cloud resources — everything runs locally via `docker-compose.yml`.
 
@@ -110,6 +111,21 @@ Add the `tunnel_token` to your `.env.production` as `TUNNEL_TOKEN`, then start t
 docker compose -f docker-compose-prod.yml up -d --build
 ```
 
+## Published map shapes
+
+With `enable_shapes_assets = true`, the region worker's published shapes are
+public at `terraform output shapes_url`. Set that as the frontend's
+`NEXT_PUBLIC_SHAPES_URL` (repository variable `US_CA_SHAPES_URL` for this
+node) and rebuild the Worker.
+
+Only `/storage/v1/object/public/shapes/` is routed; any other path on the
+host is a 404 from the tunnel, so Kong's auth, REST and meta routes stay
+private. Versioned files are cached at the edge for as long as the origin
+allows (a year); the manifest for a minute, served stale if the Studio is
+unreachable. A zone has one ruleset per phase, so if the zone already has a
+dashboard-made cache or custom-firewall ruleset, import it before applying
+(see `assets.tf`).
+
 ## Variables Reference
 
 | Variable | Required | Default | Description |
@@ -126,6 +142,10 @@ docker compose -f docker-compose-prod.yml up -d --build
 | `enable_r2` | No | `false` | Create R2 storage buckets |
 | `tunnel_api_port` | No | `8080` | Local API Gateway port |
 | `r2_location_hint` | No | `WNAM` | R2 bucket region hint |
+| `enable_shapes_assets` | No | `false` | Serve published map shapes on `assets.*` (needs `enable_tunnel`) |
+| `assets_subdomain` | No | `assets` | Assets subdomain |
+| `tunnel_storage_origin` | No | `supabase-kong` | In-network host fronting Supabase Storage |
+| `tunnel_storage_port` | No | `8000` | Kong's in-network port |
 
 ## File Structure
 
@@ -137,6 +157,7 @@ infra/cloudflare/
 ├── tunnel.tf        # Cloudflare Tunnel + ingress rules
 ├── dns.tf           # DNS CNAME records
 ├── r2.tf            # R2 object storage buckets
+├── assets.tf        # Edge cache + read-only guard for published map shapes
 ├── pages.tf         # Workers frontend notes (deployed via wrangler)
 └── environments/
     ├── dev.tfvars   # No cloud resources

@@ -40,6 +40,23 @@ resource "cloudflare_zero_trust_tunnel_cloudflared_config" "api" {
       }
     }
 
+    # Published map shapes (opuspopuli#1498): only the public `shapes`
+    # bucket's read path, matched as a regex anchored at the start. Any other
+    # path on this host falls through to the 404 below, so this never opens
+    # Kong's auth, REST or meta routes.
+    dynamic "ingress_rule" {
+      for_each = local.shapes_assets ? [1] : []
+      content {
+        hostname = local.assets_hostname
+        path     = "^${local.shapes_path}"
+        service  = "http://${var.tunnel_storage_origin}:${var.tunnel_storage_port}"
+
+        origin_request {
+          connect_timeout = "10s"
+        }
+      }
+    }
+
     # Catch-all: return 404 for unmatched hostnames
     ingress_rule {
       service = "http_status:404"

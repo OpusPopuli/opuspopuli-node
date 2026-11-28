@@ -32,3 +32,17 @@ resource "cloudflare_record" "frontend_app" {
   proxied = true
   comment = "Cloudflare Workers frontend for ${local.name_prefix}"
 }
+
+# -----------------------------------------------------------------------------
+# Assets CNAME — routes assets.* to the same tunnel (opuspopuli#1498)
+# -----------------------------------------------------------------------------
+
+resource "cloudflare_record" "tunnel_assets" {
+  count   = local.shapes_assets ? 1 : 0
+  zone_id = var.cloudflare_zone_id
+  name    = local.assets_subdomain
+  content = "${cloudflare_zero_trust_tunnel_cloudflared.api[0].id}.cfargotunnel.com"
+  type    = "CNAME"
+  proxied = true
+  comment = "Public map shapes for ${local.name_prefix}, served from the node's storage"
+}

@@ -88,6 +88,34 @@ variable "tunnel_api_port" {
 }
 
 # -----------------------------------------------------------------------------
+# Public map shapes (opuspopuli#1498)
+# -----------------------------------------------------------------------------
+
+variable "enable_shapes_assets" {
+  description = "Serve the region's published map shapes from this node's Supabase Storage through the tunnel, cached at Cloudflare's edge. Requires enable_tunnel."
+  type        = bool
+  default     = false
+}
+
+variable "assets_subdomain" {
+  description = "Subdomain for public static assets (e.g., 'assets' → assets.opuspopuli.org)"
+  type        = string
+  default     = "assets"
+}
+
+variable "tunnel_storage_origin" {
+  description = "In-network hostname of Kong, which fronts Supabase Storage on opuspopuli-network"
+  type        = string
+  default     = "supabase-kong"
+}
+
+variable "tunnel_storage_port" {
+  description = "Port Kong listens on inside opuspopuli-network"
+  type        = number
+  default     = 8000
+}
+
+# -----------------------------------------------------------------------------
 # Frontend Configuration
 # -----------------------------------------------------------------------------
 

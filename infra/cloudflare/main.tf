@@ -73,6 +73,17 @@ locals {
   api_subdomain = local.environment == "prod" ? var.api_subdomain : "${local.environment}-${var.api_subdomain}"
   app_subdomain = local.environment == "prod" ? var.app_subdomain : "${local.environment}-${var.app_subdomain}"
 
-  api_hostname = "${local.api_subdomain}.${var.domain_name}"
-  app_hostname = "${local.app_subdomain}.${var.domain_name}"
+  assets_subdomain = local.environment == "prod" ? var.assets_subdomain : "${local.environment}-${var.assets_subdomain}"
+
+  api_hostname    = "${local.api_subdomain}.${var.domain_name}"
+  app_hostname    = "${local.app_subdomain}.${var.domain_name}"
+  assets_hostname = "${local.assets_subdomain}.${var.domain_name}"
+
+  # The shapes host exists only when the tunnel does: it is the same tunnel.
+  shapes_assets = var.enable_tunnel && var.enable_shapes_assets
+
+  # The one path the assets host serves. Supabase Storage's public-object
+  # route for the `shapes` bucket, and nothing else on Kong: Kong also fronts
+  # auth, PostgREST and postgres-meta, none of which may be reachable here.
+  shapes_path = "/storage/v1/object/public/shapes/"
 }

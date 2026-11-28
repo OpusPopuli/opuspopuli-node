@@ -42,3 +42,6 @@ r2_location_hint = "WNAM"
 enable_tunnel   = true
 enable_frontend = true
 enable_r2       = true
+
+# Public map shapes on assets.<domain> (opuspopuli#1498).
+enable_shapes_assets = true
